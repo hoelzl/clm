@@ -77,6 +77,56 @@ def _json_payload(output: str) -> dict:
     return payload
 
 
+class TestApplyDirectory:
+    @pytest.fixture(autouse=True, params=["positional", "sequence"])
+    def _core(self, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("CLM_SYNC_CORE", request.param)
+
+    def test_report_and_apply_share_a_directory_path(self, cli_runner: CliRunner, tmp_path: Path):
+        de, en = _write_pair(tmp_path)
+        assert cli_runner.invoke(slides_sync_group, ["record", str(de)]).exit_code == 0
+        de.write_text(DE.replace("# DE Text", "# DE neu"), encoding="utf-8")
+        solo = tmp_path / "slides_solo.de.py"
+        solo.write_text(DE, encoding="utf-8")
+        report = cli_runner.invoke(slides_sync_group, ["report", str(tmp_path), "--json"])
+        payload = _json_payload(report.output)
+        decisions = json.dumps(
+            {
+                "schema": payload["schema"],
+                "report_id": payload["pairs"][0]["report_id"],
+                "decisions": [{"key": "id:s0-m", "body": "# EN new"}],
+            }
+        )
+
+        args = ["apply", str(tmp_path), "--decisions", "-", "--json"]
+        result = cli_runner.invoke(slides_sync_group, args, input=decisions)
+
+        assert result.exit_code == 0, result.output
+        assert _json_payload(result.output)["wrote"] is True
+        assert "# EN new" in en.read_text(encoding="utf-8")
+        assert "no twin half found" in _stderr(result)
+        assert solo.read_text(encoding="utf-8") == DE
+
+    def test_multiple_pairs_list_the_candidate_paths(self, cli_runner: CliRunner, tmp_path: Path):
+        first, _ = _write_pair(tmp_path)
+        nested = tmp_path / "another topic"
+        nested.mkdir()
+        second, _ = _write_pair(nested)
+
+        result = cli_runner.invoke(slides_sync_group, ["apply", str(tmp_path)])
+
+        assert result.exit_code == 2
+        assert str(first.resolve()) in _stderr(result)
+        assert str(second.resolve()) in _stderr(result)
+        assert not list(tmp_path.rglob("sync-ledger.json"))
+
+    def test_no_pair_is_a_usage_error(self, cli_runner: CliRunner, tmp_path: Path):
+        result = cli_runner.invoke(slides_sync_group, ["apply", str(tmp_path)])
+
+        assert result.exit_code == 2
+        assert "no split-format deck pairs found" in _stderr(result)
+
+
 class TestSyncLoop:
     def test_record_report_mutate_apply_report(self, cli_runner: CliRunner, tmp_path: Path):
         de, en = _write_pair(tmp_path)

@@ -646,6 +646,8 @@ def sync_apply_cmd(
 ) -> None:
     """Apply the reconciliation per item — writes files, never calls a model.
 
+    DECK can be a directory if the report finds exactly one split pair under it.
+
     Executes every **mechanical** report row (verbatim shared-cell
     propagation, mirrors, tag/order/layout transitions) plus any **framed**
     rows answered in a ``--decisions`` document, validating each answer
@@ -663,8 +665,7 @@ def sync_apply_cmd(
     from clm.cli.commands.slides.sync_seq import run_apply_seq, sequence_core_selected
     from clm.cli.commands.slides.sync_v3 import run_apply_v3
 
-    if not de_path.is_dir():
-        de_path, en_path = _resolve_verb_scope(de_path, en_path)
+    de_path, en_path = _resolve_verb_scope(de_path, en_path)
     if sequence_core_selected():
         sys.exit(
             run_apply_seq(

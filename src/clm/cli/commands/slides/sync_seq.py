@@ -144,8 +144,9 @@ def run_apply_seq(
 ) -> int:
     """The write verb on the sequence core. Exit 0 the deck is in sync /
     1 questions left open (nothing written) / 2 error."""
-    if de_path.is_dir():
-        raise click.UsageError("apply works on a single deck — run report over the directory")
+    from clm.cli.commands.slides.sync_v3 import resolve_apply_pair
+
+    de_path, en_path = resolve_apply_pair(de_path, en_path)
     if members:
         raise click.UsageError(
             f"--member is not available with {ENV_VAR}=sequence: a pass settles the whole "
