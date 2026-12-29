@@ -74,6 +74,20 @@ def _warn_solos(solos: list[Path]) -> None:
         click.echo(f"warning: skipping {solo.name} — no twin half found", err=True)
 
 
+def resolve_apply_pair(de_path: Path, en_path: Path | None) -> tuple[Path, Path | None]:
+    """Use the report scope, but never apply one decision document to multiple decks."""
+    pairs, solos = scope_pairs(de_path, en_path)
+    _warn_solos(solos)
+    if not pairs:
+        raise click.UsageError(f"no split-format deck pairs found under {de_path}")
+    if len(pairs) > 1:
+        choices = "\n".join(f'  "{de}"' for de, _ in pairs)
+        raise click.UsageError(
+            f"apply works on a single deck. Choose one of these paths:\n{choices}"
+        )
+    return pairs[0]
+
+
 def _load(de_path: Path, en_path: Path | None) -> LoadedBundle:
     return load_bundle(de_path, en_path)
 
@@ -258,8 +272,7 @@ def run_apply_v3(
     allow_diverged_companion: bool = False,
 ) -> int:
     """The v3 write verb. Exit 0 all-applied / 1 residue / 2 error."""
-    if de_path.is_dir():
-        raise click.UsageError("apply works on a single deck — run report over the directory")
+    de_path, en_path = resolve_apply_pair(de_path, en_path)
     try:
         bundle = _load(de_path, en_path)
     except DocLensError as exc:

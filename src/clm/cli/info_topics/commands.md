@@ -2594,8 +2594,8 @@ reference.
 ```
 clm slides sync DECK                       # default → `report` (read-only)
 clm slides sync report DECK|DIR [--json] [--since DATE|REF]
-clm slides sync apply  DECK [--decisions FILE|-] [--member KEY]... [--dry-run]
-                            [--allow-diverged-companion] [--json]
+clm slides sync apply  DECK|DIR [--decisions FILE|-] [--member KEY]... [--dry-run]
+                                [--allow-diverged-companion] [--json]
 clm slides sync verify DECK|DIR [--json]   # structural integrity check
 clm slides sync record DECK|DIR [--member KEY]... [--provenance WHO]
                                [--allow-diverged-companion] [--json]
@@ -2637,8 +2637,9 @@ cannot settle by direct comparison as cold. Seed trust once from a verified stat
 (gated per pair on the structural verify). `clm slides split` and
 `clm slides translate` record freshly-created pairs automatically.
 
-`DECK` is, everywhere, either half (`<deck>.de.<ext>`), the bilingual stem, or
-(for `report` / `verify` / `record`) a **directory** sweep. Bare
+`DECK` is either half (`<deck>.de.<ext>` or `<deck>.en.<ext>`) or the bilingual
+stem. `report`, `verify` and `record` sweep a **directory**. `apply` accepts
+that same directory when it contains exactly one split pair. Bare
 `clm slides sync DECK` is an alias for `report DECK` — **read-only**. Pointing
 sync at a `voiceover_*` companion reconciles its deck pair.
 
@@ -2816,9 +2817,14 @@ written, and the payload labels its baseline `since:<sha>`.
 #### `clm slides sync apply`
 
 ```
-clm slides sync apply DECK [--decisions FILE|-] [--member KEY]... [--dry-run]
-                          [--allow-diverged-companion] [--json]
+clm slides sync apply DECK|DIR [--decisions FILE|-] [--member KEY]... [--dry-run]
+                               [--allow-diverged-companion] [--json]
 ```
+
+For a directory, `apply` uses the same recursive search as `report` and
+warns about unpaired halves. With no pair or more than one pair it exits 2
+without writing. For multiple pairs the error lists one path per deck to
+pass to `apply`.
 
 Writes, **per item**: every mechanical row executes deterministically; framed
 rows execute only with a valid decision from the `--decisions` JSON document
@@ -2910,8 +2916,8 @@ the write (not which landed rows its post-write gate keeps out of the ledger)
 — and writes nothing. Exit
 `0` all-applied / `1` residue / `2` error. The ledger gate projects the
 voiceover companions like `record`'s does, and takes the same
-`--allow-diverged-companion` override (see `record`). Needs no API key; single deck only
-(run `report` over a directory to find work). The `--json` result carries
+`--allow-diverged-companion` override (see `record`). Needs no API key.
+The `--json` result carries
 `counts` (`applied` / `recorded` / `deferred` / `pending` / `rejected` /
 `failed` / `skipped`), per-item `items[].status` + `reason`, a top-level
 **`left_undone`** list (the rejected / deferred / failed rows — the answered

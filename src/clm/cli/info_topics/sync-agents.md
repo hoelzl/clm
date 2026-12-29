@@ -38,6 +38,11 @@ clm slides sync verify DECK             # 4. structural gate (also gates the led
 git diff                                # 5. review what landed
 ```
 
+For a topic directory containing exactly one split pair, pass the same
+directory to `report` and `apply`. Read `report_id` from `pairs[0]` in the
+directory report. If the directory contains several pairs, `apply` exits 2
+and lists the deck paths so you can run it once per pair.
+
 Exit codes are load-bearing: `report` 0 clean / 1 work pending / 2 error;
 `apply` 0 all-applied / 1 residue / 2 error; `verify` 0 sound / 2 corrupt.
 **Stop the loop when `apply` reports `no_progress`** (non-null in `--json`,
